@@ -51,6 +51,16 @@ def diagnose(res, grid):
     print(pd.DataFrame({"all": total / total.sum(),
                         "noisy_10pct": contrib[:, noisy].sum(axis=(0, 1)) / contrib[:, noisy].sum()},
                        index=names).round(3).to_string())
+    lim = res["limits"]["spe_emp"]
+    exceed = res["spe"] > lim
+    rate = exceed.mean(axis=0)
+    order = np.argsort(rate)[::-1]
+    top = order[: max(1, int(0.05 * len(rate)))]
+    print(f"\nAlarm concentration (SPE > empirical limit {lim:.2f}): top 5% of positions hold "
+          f"{exceed[:, top].sum() / max(exceed.sum(), 1):.1%} of all alarms")
+    print("Top positions:  distance_m  mean_SPE  alarm_rate")
+    for i in order[:8]:
+        print(f"                {grid[i]:9.0f}  {pos_mean[i]:8.2f}  {rate[i]:10.2f}")
     print("\nPC mean-per-lap vs lap time (Spearman). PC sign is arbitrary.")
     print("  rho_vs_laptime: raw.  rho_detrended: both series linearly detrended within the stint.")
     print(pc_vs_laptime(res).round(3).to_string(index=False))

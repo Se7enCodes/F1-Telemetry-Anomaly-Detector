@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 fastf1
 numpy
 pandas
@@ -5,4 +6,13 @@ scipy
 scikit-learn
 joblib
 pytest
+=======
+fastf1
+numpy
+pandas
+scipy
+scikit-learn
+joblib
+pytest
+>>>>>>> 5f09f0786d7b51389cb88d03be7d128cd73b426a
 matplotlib

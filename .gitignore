@@ -6,4 +6,12 @@ data/
 __pycache__/
 .pytest_cache/
 .venv/
+PROJECT_LOG.md
+cache/
+data/
+*.npz
+*.meta.csv
+__pycache__/
+.pytest_cache/
+.venv/
 *.joblib
