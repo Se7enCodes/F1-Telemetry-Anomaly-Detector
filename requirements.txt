@@ -4,5 +4,6 @@ pandas
 scipy
 scikit-learn
 joblib
-pytest
-matplotlib
+fastapi
+uvicorn[standard]
+pydantic

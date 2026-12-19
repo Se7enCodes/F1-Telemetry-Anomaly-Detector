@@ -7,3 +7,4 @@ __pycache__/
 .pytest_cache/
 .venv/
 *.joblib
+!models/f1_pca_prod.joblib
