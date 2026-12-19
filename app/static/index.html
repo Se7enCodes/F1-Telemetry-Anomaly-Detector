@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>F1 Telemetry Anomaly Detector</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <div class="background-animation"></div>
+
+    <div class="container">
+        <header class="header">
+            <div class="header-content">
+                <h1 class="title">
+                    <span class="title-main">F1</span>
+                    <span class="title-subtitle">Telemetry Anomaly Detector</span>
+                </h1>
+                <p class="solutions-text">Multivariate Fault Detection via Continuous PCA (SPE &amp; Hotelling’s T²)</p>
+                <p class="problem-description">
+                    Simple threshold alerts miss correlated mechanical faults—such as early brake fade, where peak
+                    speed barely shifts yet the physical coupling between Speed, Throttle, RPM, and longitudinal
+                    deceleration drifts out of sync. This service models healthy lap physics across a 500-point
+                    distance grid and flags deviations against empirical 99th-percentile control limits.
+                </p>
+                <p class="restart-explanation">
+                    Discrete signals (Brake binary &amp; Gear) were intentionally removed from the PCA subspace after
+                    diagnostics revealed they caused 78.2% of spatial noise streaks in braking zones. The upgraded
+                    continuous model explains <strong>87.0% variance (k=3)</strong>, runs at <strong>0.765 ms/lap</strong>,
+                    achieves a <strong>1.1–1.3%</strong> healthy false-alarm rate on held-out 2025 Las Vegas GP laps, and
+                    flagged <strong>15–59%</strong> of points on Max Verstappen’s 2024 Australian GP brake-failure DNF.
+                </p>
+                <div class="usage-steps">
+                    <p class="steps-title">How to Explore:</p>
+                    <ol class="steps-list">
+                        <li>Choose a <strong>Telemetry Scenario</strong> (Healthy Lap, Brake Fade, Power Clipping, or RPM Sensor Drift)</li>
+                        <li>Adjust the <strong>Fault Severity</strong> slider and tire <strong>Compound</strong> to inspect how the 500-point curves shift</li>
+                        <li>Click <strong>Run Check</strong> to send the live 500-point lap directly to the FastAPI <code>POST /score</code> endpoint</li>
+                        <li>Watch the animated sweep and the <strong>Anomaly Score</strong> chart below against the dashed 1.0x control limit</li>
+                    </ol>
+                </div>
+                <div class="header-links">
+                    <a href="/docs">OpenAPI / Swagger Docs →</a>
+                    <a href="/health">API Health Status →</a>
+                </div>
+            </div>
+
+            <div class="theme-toggle-wrapper">
+                <div class="bulb-toggle" id="bulb-toggle">
+                    <div class="bulb-container">
+                        <svg class="bulb-icon" viewBox="0 0 100 100">
+                            <defs>
+                                <filter id="bulb-glow-filter">
+                                    <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
+                                    <feMerge>
+                                        <feMergeNode in="coloredBlur"/>
+                                        <feMergeNode in="SourceGraphic"/>
+                                    </feMerge>
+                                </filter>
+                            </defs>
+                            <circle class="bulb-glass" cx="50" cy="35" r="22" fill="currentColor" stroke="currentColor" stroke-width="1.5" opacity="0.2"/>
+                            <path class="bulb-neck" d="M 42 56 Q 42 62 46 66 L 46 76 Q 46 86 50 86 Q 54 86 54 76 L 54 66 Q 58 62 58 56" fill="currentColor" opacity="0.3"/>
+                            <rect class="bulb-base" x="44" y="76" width="12" height="3" rx="0.5" fill="currentColor" opacity="0.5"/>
+                            <rect class="bulb-base" x="43" y="80" width="14" height="3" rx="0.5" fill="currentColor" opacity="0.4"/>
+                            <rect class="bulb-base" x="44" y="84" width="12" height="2" rx="0.5" fill="currentColor" opacity="0.35"/>
+                            <circle class="bulb-filament" cx="50" cy="35" r="20" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.3"/>
+                            <path class="bulb-filament" d="M 50 18 Q 45 30 50 42 Q 55 30 50 18" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" fill="none" opacity="0.4"/>
+                            <circle class="bulb-glow" cx="50" cy="35" r="24" fill="currentColor" opacity="0" filter="url(#bulb-glow-filter)"/>
+                        </svg>
+                    </div>
+                    <div class="cord-wrapper">
+                        <svg class="bulb-cord" id="cord-svg" viewBox="0 0 50 60" preserveAspectRatio="none">
+                            <path class="cord-path" d="M 25 0 L 25 60" stroke="currentColor" stroke-width="2" fill="none"/>
+                        </svg>
+                        <div class="cord-end" id="cord-end" title="Pull down to toggle theme"></div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="main-content">
+            <div class="content-row">
+                <div class="canvas-section">
+                    <div class="canvas-wrapper">
+                        <canvas id="telemetry-canvas"></canvas>
+                        <div class="canvas-overlay">
+                            <div class="status-badge" id="status-badge">
+                                <span class="status-text">Ready</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="control-panel">
+                    <div class="card stats-card">
+                        <h3 class="card-title">Inference Results</h3>
+                        <div class="stats-grid">
+                            <div class="stat-item">
+                                <span class="stat-label">Status</span>
+                                <span class="stat-value highlight" id="stat-status">Ready</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Alarm Rate</span>
+                                <span class="stat-value" id="stat-alarm-rate">—</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Peak Score</span>
+                                <span class="stat-value highlight" id="stat-peak-score">—</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Latency</span>
+                                <span class="stat-value" id="stat-latency">0.765 ms</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card controls-card">
+                        <h3 class="card-title">Controls</h3>
+                        <div class="controls-grid">
+                            <button class="btn btn-primary" id="run-btn"><span class="btn-text">Run Check</span></button>
+                            <button class="btn btn-secondary" id="reset-btn"><span class="btn-text">Reset</span></button>
+                        </div>
+                    </div>
+
+                    <div class="card settings-card">
+                        <h3 class="card-title">Telemetry Scenario</h3>
+                        <div class="settings-list">
+                            <div class="setting-item">
+                                <label class="setting-label" for="scenario-select">Lap Profile</label>
+                                <select id="scenario-select" class="select-input">
+                                    <option value="healthy">Healthy Lap (Baseline)</option>
+                                    <option value="brake_fade">Fault: Corner Brake Fade</option>
+                                    <option value="power_clip">Fault: Straight-Line Power Clipping</option>
+                                    <option value="sensor_drift">Fault: RPM Sensor Drift</option>
+                                </select>
+                            </div>
+                            <div class="setting-item">
+                                <label class="setting-label" for="compound-select">Tire Compound</label>
+                                <select id="compound-select" class="select-input">
+                                    <option value="HARD">HARD</option>
+                                    <option value="MEDIUM">MEDIUM</option>
+                                </select>
+                            </div>
+                            <div class="setting-item">
+                                <label class="setting-label" for="severity-slider">Fault Severity</label>
+                                <input type="range" id="severity-slider" class="slider" min="0.5" max="2.0" step="0.1" value="1.0">
+                                <span class="slider-value" id="severity-value">1.0x</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="graph-section">
+                <div class="card graph-card">
+                    <h3 class="card-title">Combined Anomaly Score Over Lap Distance (SPE + T²)</h3>
+                    <canvas id="score-canvas"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 class="card-title">API Input Fields (<code>POST /score</code>)</h3>
+                <div class="info-grid">
+                    <div class="field-item">
+                        <code>compound</code> (string)
+                        <p>Tire compound used to select the per-position baseline scaler (<code>HARD</code> or <code>MEDIUM</code>).</p>
+                    </div>
+                    <div class="field-item">
+                        <code>speed</code> (float[500])
+                        <p>Vehicle speed in km/h resampled onto 500 equal-distance points around the circuit.</p>
+                    </div>
+                    <div class="field-item">
+                        <code>throttle</code> (float[500])
+                        <p>Throttle application percentage (0–100%) aligned to the same 500-point distance grid.</p>
+                    </div>
+                    <div class="field-item">
+                        <code>rpm</code> (float[500])
+                        <p>Engine RPM aligned to distance; essential for catching power clipping and sensor drift.</p>
+                    </div>
+                    <div class="field-item">
+                        <code>long_accel</code> (float[500])
+                        <p>Physical longitudinal acceleration in m/s², computed along distance via <code>v · dv/ds</code>.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer class="footer">
+            Hosted on Render’s free tier (first request after idle may take ~45–60s to wake up).
+            Built with FastF1, scikit-learn, NumPy, and FastAPI.
+        </footer>
+    </div>
+
+    <script src="/static/animations.js"></script>
+    <script src="/static/app.js"></script>
+</body>
+</html>

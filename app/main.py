@@ -7,8 +7,16 @@ import numpy as np
 import pandas as pd
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
-
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from src.evaluate import ContinuousPCADetector
+
+app.mount("/static", StaticFiles(directory="app/static"), name="static")
+
+@app.get("/", include_in_schema=False)
+def serve_home():
+    return FileResponse("app/static/index.html")
+
 
 app = FastAPI(
     title="F1 Telemetry Anomaly Detector API",
