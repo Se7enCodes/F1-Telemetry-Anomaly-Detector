@@ -1,4 +1,5 @@
 from __future__ import annotations
+import sys
 from pathlib import Path
 from typing import List
 import joblib
@@ -6,6 +7,8 @@ import numpy as np
 import pandas as pd
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
+
+from src.evaluate import ContinuousPCADetector
 
 app = FastAPI(
     title="F1 Telemetry Anomaly Detector API",
@@ -22,6 +25,10 @@ def load_model():
     global detector
     if not MODEL_PATH.exists():
         raise RuntimeError(f"Model artifact not found at {MODEL_PATH}")
+
+    # Tell pickle where to find __main__.ContinuousPCADetector
+    setattr(sys.modules["__main__"], "ContinuousPCADetector", ContinuousPCADetector)
+
     bundle = joblib.load(MODEL_PATH)
     detector = bundle["detector"] if isinstance(bundle, dict) and "detector" in bundle else bundle
 
