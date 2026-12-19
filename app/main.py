@@ -31,15 +31,8 @@ app = FastAPI(
     description="Continuous PCA (SPE + Hotelling T²) anomaly scoring for 500-point distance-aligned F1 laps.",
 )
 
-from fastapi.responses import RedirectResponse
-
-@app.get("/", include_in_schema=False)
-def root():
-    return RedirectResponse(url="/docs")
-
 MODEL_PATH = Path("models/f1_pca_prod.joblib")
 detector = None
-
 
 @app.on_event("startup")
 def load_model():
