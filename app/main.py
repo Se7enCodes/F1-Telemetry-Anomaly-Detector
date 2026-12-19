@@ -16,6 +16,15 @@ app = FastAPI(
     description="Continuous PCA (SPE + Hotelling T²) anomaly scoring for 500-point distance-aligned F1 laps.",
 )
 
+from fastapi.middleware.cors import CORSMiddleware
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 app.mount("/static", StaticFiles(directory="app/static"), name="static")

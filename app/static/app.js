@@ -207,7 +207,8 @@ class F1TelemetryApp {
 
         const t0 = performance.now();
         try {
-            const res = await fetch('/score', {
+            const API_BASE = 'https://f1-telemetry-anomaly-detector.onrender.com';
+            const res = await fetch(`${API_BASE}/score`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
