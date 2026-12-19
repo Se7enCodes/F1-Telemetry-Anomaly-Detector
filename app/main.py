@@ -6,8 +6,6 @@ import joblib
 import numpy as np
 import pandas as pd
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from src.evaluate import ContinuousPCADetector
@@ -18,6 +16,8 @@ app = FastAPI(
     description="Continuous PCA (SPE + Hotelling T²) anomaly scoring for 500-point distance-aligned F1 laps.",
 )
 
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
 @app.get("/", include_in_schema=False)
